@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Engineering Console v4</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-green: #39ff14;
+            
+            --accent-vd:  var(--neon-blue);
+            --accent-bat: #4ade80;
+            --accent-tmr: #67e8f9;
+            --accent-led: #fbbf24;
+            --accent-div: #a78bfa;
+            --accent-res: #94a3b8;
+            --accent-inv: #f472b6;
+            --accent-bill:#22c55e;
+            --accent-ev:  #38bdf8;
+            --accent-pwr: #f87171;
+            
+            --bg-dark: #0a0f1d;
+            --panel-bg: #131b2d;
+            --input-bg: #070b14;
+            --text-bright: #e2e8f0;
+            --text-dim: #64748b;
+            --border-glow: rgba(0, 243, 255, 0.3);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            background-image: linear-gradient(to bottom, rgba(10, 15, 29, 0.95), rgba(10, 15, 29, 0.9)),
+                url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 10 H 90 V 90 H 10 L 10 10' fill='none' stroke='%231e293b' stroke-width='1'/%3E%3Cpath d='M50 10 V 90 M10 50 H 90' fill='none' stroke='%231e293b' stroke-width='0.5'/%3E%3C/svg%3E");
+            color: var(--text-bright);
+            margin: 0; padding: 20px 10px;
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .main-chassis {
+            width: 95%; max-width: 900px;
+            background: var(--panel-bg);
+            border-radius: 16px; border: 3px solid #1e293b;
+            box-shadow: 0 0 30px var(--border-glow), inset 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden; margin-bottom: 2rem;
+        }
+
+        .nav-bar-container {
+            background: #0f172a; padding: 15px; border-bottom: 3px solid #1e293b;
+            box-shadow: inset 0 -10px 15px -10px #000;
+        }
+        .nav-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px; max-width: 850px; margin: 0 auto;
+        }
+        .nav-btn {
+            padding: 12px 5px; border: 2px solid #334155;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            color: var(--text-dim); font-weight: 600; font-size: 0.85rem;
+            border-radius: 8px; cursor: pointer; transition: all 0.2s;
+            text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        .nav-btn i { font-size: 1.1rem; margin-bottom: 4px; }
+        .nav-btn:hover { background: #26344a; color: var(--text-bright); }
+        .nav-btn.active {
+            border-color: var(--neon-blue); background: linear-gradient(145deg, rgba(0, 243, 255, 0.15), #0f172a);
+            color: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .tool-display-area { padding: 30px; min-height: 400px; background: radial-gradient(circle at center, #1a233a 0%, #131b2d 100%); }
+        .tool-section { display: none; animation: snapIn 0.25s ease-out; }
+        .tool-section.active { display: block; }
+        @keyframes snapIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        h2 { margin-top: 0; border-bottom: 2px solid #334155; padding-bottom: 1rem; display: flex; align-items: center; gap: 12px; font-family: 'Orbitron', sans-serif; letter-spacing: 1px; }
+        
+        .input-group { margin-bottom: 1.2rem; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase; }
+        input, select {
+            width: 100%; padding: 10px 15px; background-color: var(--input-bg);
+            border: 2px solid #334155; border-radius: 6px; font-size: 1.1rem;
+            color: var(--neon-green); font-family: 'Courier New', monospace; font-weight: bold;
+            box-sizing: border-box; transition: all 0.2s;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--neon-blue); box-shadow: 0 0 10px rgba(0, 243, 255, 0.3); }
+
+        .results-box {
+            background-color: #000; border: 3px solid #334155; border-radius: 8px;
+            padding: 1.5rem; margin-top: 2rem; position: relative;
+        }
+        .result-row { display: flex; justify-content: space-between; margin-bottom: 0.8rem; font-size: 1.1rem; border-bottom: 1px dashed #334155; padding-bottom: 5px;}
+        .result-val { font-family: 'Courier New', monospace; font-weight: bold; font-size: 1.3rem; }
+        .badge { display: block; text-align: center; margin-top: 1rem; padding: 0.5rem; border-radius: 4px; font-weight: bold; text-transform: uppercase; }
+        .pass { border: 1px solid var(--neon-green); color: var(--neon-green); background: rgba(57, 255, 20, 0.1); }
+        .fail { border: 1px solid #f87171; color: #f87171; background: rgba(248, 113, 113, 0.1); }
+        
+        /* Resistor specific */
+        .resistor-preview { height: 70px; background: #d1d5db; border-radius: 35px; margin: 2rem 0; display: flex; align-items: center; justify-content: center; border: 4px solid #9ca3af; }
+        .res-band { width: 18px; height: 70px; margin: 0 12px; }
+        
+        /* Footer Styling (Subtle) */
+        .instrument-footer { max-width: 900px; width: 95%; text-align: center; margin-top: auto; padding-bottom: 30px; }
+        
+        .developer-credit {
+            font-size: 0.9rem;
+            color: var(--text-dim); /* Muted color */
+            margin-bottom: 1rem;
+            font-family: 'Segoe UI', sans-serif; /* Normal font */
+            font-weight: 500;
+        }
+
+        .disclaimer {
+            font-size: 0.75rem; color: #475569;
+            background: rgba(15, 23, 42, 0.5); padding: 15px; border-radius: 8px;
+            border-left: 3px solid #dc2626; text-align: left;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-chassis">
+    <div class="nav-bar-container">
+        <div class="nav-grid">
+            <button class="nav-btn active" onclick="switchTab('vd')"><i class="fa-solid fa-bolt"></i>Volt Drop</button>
+            <button class="nav-btn" onclick="switchTab('bat')"><i class="fa-solid fa-car-battery"></i>Battery</button>
+            <button class="nav-btn" onclick="switchTab('tmr')"><i class="fa-solid fa-microchip"></i>AVR Timer</button>
+            <button class="nav-btn" onclick="switchTab('led')"><i class="fa-regular fa-lightbulb"></i>LED Res.</button>
+            <button class="nav-btn" onclick="switchTab('div')"><i class="fa-solid fa-arrows-split-up-and-left"></i>Divider</button>
+            <button class="nav-btn" onclick="switchTab('therm')"><i class="fa-solid fa-temperature-high"></i>Heatsink</button>
+            <button class="nav-btn" onclick="switchTab('res')"><i class="fa-solid fa-grip-lines-vertical"></i>Colors</button>
+            <button class="nav-btn" onclick="switchTab('inv')"><i class="fa-solid fa-house-signal"></i>Inverter</button>
+            <button class="nav-btn" onclick="switchTab('bill')"><i class="fa-solid fa-file-invoice-dollar"></i>Energy Bill</button>
+            <button class="nav-btn" onclick="switchTab('ev')"><i class="fa-solid fa-charging-station"></i>EV Range</button>
+        </div>
+    </div>
+
+    <div class="tool-display-area">
+        <div id="tool-vd" class="tool-section active">
+            <h2 style="color: var(--accent-vd);"><i class="fa-solid fa-bolt"></i> Cable Size & Drop</h2>
+            <div class="input-group"><label>Source V</label><input type="number" id="vd_voltage" value="24" oninput="calcVD()"></div>
+            <div class="input-group"><label>Current A</label><input type="number" id="vd_current" value="10" oninput="calcVD()"></div>
+            <div class="two-col">
+                <div class="input-group"><label>Length (m)</label><input type="number" id="vd_distance" value="20" oninput="calcVD()"></div>
+                <div class="input-group"><label>Size (mm²)</label>
+                    <select id="vd_csa" onchange="calcVD()">
+                        <option value="1.5" selected>1.5 mm²</option><option value="2.5">2.5 mm²</option><option value="4.0">4.0 mm²</option><option value="6.0">6.0 mm²</option><option value="10">10 mm²</option><option value="16">16 mm²</option>
+                    </select>
+                </div>
+            </div>
+            <div class="results-box" style="border-color: var(--accent-vd);">
+                <div class="result-row"><span>Voltage Drop</span><span class="result-val" style="color:var(--accent-vd)" id="vd_res_drop">0 V</span></div>
+                <div class="result-row"><span>Voltage at Load</span><span class="result-val" style="color:var(--accent-vd)" id="vd_res_load">0 V</span></div>
+                <div class="result-row"><span>Percent</span><span class="result-val" style="color:var(--accent-vd)" id="vd_res_pct">0%</span></div>
+                <div id="vd_badge" class="badge pass">OK</div>
+                <div style="text-align:center; margin-top:1rem; font-size:0.9rem; color:#94a3b8;">Rec. Size: <strong id="vd_rec_size" style="color:white;">...</strong></div>
+            </div>
+        </div>
+
+        <div id="tool-bat" class="tool-section">
+            <h2 style="color: var(--accent-bat);"><i class="fa-solid fa-car-battery"></i> Battery Pack</h2>
+            <div class="two-col"><div class="input-group"><label>Cell Type</label><select id="bat_type" onchange="updateBatPresets()"><option value="18650">18650</option><option value="lifepo4">LiFePO4</option></select></div><div class="input-group"><label>Cell V</label><input type="number" id="bat_cellV" value="3.7" step="0.1" oninput="calcBat()"></div></div>
+            <div class="two-col"><div class="input-group"><label>Target V</label><input type="number" id="bat_targetV" value="48" oninput="calcBat()"></div><div class="input-group"><label>Target Ah</label><input type="number" id="bat_targetAh" value="10" oninput="calcBat()"></div></div>
+            <div class="results-box" style="border-color: var(--accent-bat);">
+                <div style="text-align:center; font-size:1.8rem; font-weight:bold; color:var(--accent-bat); margin-bottom:1rem;" id="bat_config">13S 4P</div>
+                <div class="result-row"><span>Energy</span><span class="result-val" style="color:var(--accent-bat)" id="bat_res_wh">0 Wh</span></div>
+                <div class="result-row"><span>BMS Req</span><span class="result-val" style="color:var(--accent-bat)" id="bat_res_bms">13S</span></div>
+            </div>
+        </div>
+
+        <div id="tool-tmr" class="tool-section">
+            <h2 style="color: var(--accent-tmr);"><i class="fa-solid fa-microchip"></i> AVR Timer</h2>
+            <div class="input-group"><label>Frequency (Hz)</label><input type="number" id="tmr_freq" value="1" oninput="calcTimer()"></div>
+            <div class="results-box" style="border-color: var(--accent-tmr); padding:0;">
+                <div style="padding:10px; background:#111; color:#666; font-size:0.8rem;">OUTPUT (Copy Paste):</div>
+                <pre style="margin:0; background:#000; color:#00f3ff; padding:10px; overflow-x:auto;"><code id="tmr_code">// Waiting...</code></pre>
+            </div>
+        </div>
+
+        <div id="tool-led" class="tool-section">
+            <h2 style="color: var(--accent-led);"><i class="fa-regular fa-lightbulb"></i> LED Resistor</h2>
+            <div class="two-col"><div class="input-group"><label>Source V</label><input type="number" id="led_vs" value="5" oninput="calcLED()"></div><div class="input-group"><label>LED V</label><input type="number" id="led_vf" value="2" step="0.1" oninput="calcLED()"></div></div>
+            <div class="input-group"><label>Current (mA)</label><input type="number" id="led_if" value="20" oninput="calcLED()"></div>
+            <div class="results-box" style="border-color: var(--accent-led);">
+                <div class="result-row"><span>Resistance</span><span class="result-val" style="color:var(--accent-led)" id="led_res">150 Ω</span></div>
+                <div class="result-row"><span>Power</span><span class="result-val" style="color:var(--accent-led)" id="led_pwr">0.06 W</span></div>
+            </div>
+        </div>
+
+        <div id="tool-div" class="tool-section">
+            <h2 style="color: var(--accent-div);"><i class="fa-solid fa-arrows-split-up-and-left"></i> Voltage Divider</h2>
+            <div class="input-group"><label>Vin</label><input type="number" id="div_vin" value="12" oninput="calcDiv()"></div>
+            <div class="two-col"><div class="input-group"><label>R1 (Ω)</label><input type="number" id="div_r1" value="10000" oninput="calcDiv()"></div><div class="input-group"><label>R2 (Ω)</label><input type="number" id="div_r2" value="2200" oninput="calcDiv()"></div></div>
+            <div class="results-box" style="text-align:center; border-color: var(--accent-div);">
+                <div style="font-size:2.5rem; font-weight:bold; color:var(--accent-div);" id="div_vout">2.16 V</div>
+            </div>
+        </div>
+
+        <div id="tool-therm" class="tool-section">
+            <h2 style="color: var(--accent-pwr);"><i class="fa-solid fa-temperature-high"></i> Heatsink</h2>
+            <div class="two-col"><div class="input-group"><label>Power (W)</label><input type="number" id="th_pd" value="10" oninput="calcTherm()"></div><div class="input-group"><label>Amb Temp</label><input type="number" id="th_ta" value="40" oninput="calcTherm()"></div></div>
+            <div class="input-group"><label>Max Junc Temp</label><input type="number" id="th_tj" value="150" oninput="calcTherm()"></div>
+            <div class="results-box" style="border-color: var(--accent-pwr);">
+                <div class="result-row"><span>Max R_sa</span><span class="result-val" style="color:var(--accent-pwr)" id="th_rsa">9.5 °C/W</span></div>
+            </div>
+        </div>
+
+        <div id="tool-res" class="tool-section">
+            <h2 style="color: var(--accent-res);"><i class="fa-solid fa-grip-lines-vertical"></i> Color Code</h2>
+            <div class="resistor-preview">
+                <div id="band1-vis" class="res-band" style="background:#8B4513;"></div><div id="band2-vis" class="res-band" style="background:#000;"></div><div id="band3-vis" class="res-band" style="background:#dc2626;"></div><div style="width:25px;"></div><div id="band4-vis" class="res-band" style="background:#FFD700;"></div>
+            </div>
+            <div class="two-col"><div class="input-group"><select id="res_b1" onchange="calcRes()"><option value="1">Brown</option><option value="2">Red</option><option value="3">Orange</option><option value="4">Yellow</option><option value="5">Green</option></select></div><div class="input-group"><select id="res_b2" onchange="calcRes()"><option value="0">Black</option><option value="1">Brown</option><option value="2">Red</option></select></div></div>
+            <div class="two-col"><div class="input-group"><select id="res_b3" onchange="calcRes()"><option value="100">x100</option><option value="1000">x1k</option><option value="10000">x10k</option></select></div><div class="input-group"><select id="res_b4" onchange="calcRes()"><option value="5">5%</option><option value="1">1%</option></select></div></div>
+            <div class="results-box" style="text-align:center; border-color: var(--accent-res);">
+                <div style="font-size:2rem; font-weight:bold; color:#fff;" id="res_val">1 kΩ</div>
+                <div style="color:#666;" id="res_tol">±5%</div>
+            </div>
+        </div>
+
+        <div id="tool-inv" class="tool-section">
+            <h2 style="color: var(--accent-inv);"><i class="fa-solid fa-house-signal"></i> Inverter</h2>
+            <div class="input-group"><label>Load (W)</label><input type="number" id="inv_load" value="500" oninput="calcInv()"></div>
+            <div class="two-col"><div class="input-group"><label>Hours</label><input type="number" id="inv_hours" value="4" oninput="calcInv()"></div><div class="input-group"><label>Sys V</label><select id="inv_sysV" onchange="calcInv()"><option value="12">12V</option><option value="24">24V</option></select></div></div>
+            <div class="results-box" style="border-color: var(--accent-inv);">
+                <div class="result-row"><span>Inverter</span><span class="result-val" style="color:var(--accent-inv)" id="inv_res_va">800 VA</span></div>
+                <div class="result-row"><span>Battery</span><span class="result-val" style="color:var(--accent-inv)" id="inv_res_ah">200 Ah</span></div>
+            </div>
+        </div>
+
+        <div id="tool-bill" class="tool-section">
+            <h2 style="color: var(--accent-bill);"><i class="fa-solid fa-file-invoice-dollar"></i> Bill Estimator</h2>
+            <div class="two-col"><div class="input-group"><label>Power (W)</label><input type="number" id="bill_watts" value="1500" oninput="calcBill()"></div><div class="input-group"><label>Hours</label><input type="number" id="bill_hours" value="8" oninput="calcBill()"></div></div>
+            <div class="input-group"><label>Rate</label><input type="number" id="bill_rate" value="0.12" oninput="calcBill()"></div>
+            <div class="results-box" style="border-color: var(--accent-bill);">
+                <div class="result-row"><span>Monthly</span><span class="result-val" style="color:var(--accent-bill)" id="bill_month">43.20</span></div>
+            </div>
+        </div>
+
+        <div id="tool-ev" class="tool-section">
+            <h2 style="color: var(--accent-ev);"><i class="fa-solid fa-charging-station"></i> EV Range</h2>
+            <div class="input-group"><label>Battery (kWh)</label><input type="number" id="ev_cap" value="60" oninput="calcEV()"></div>
+            <div class="input-group"><label>Eff (Wh/km)</label><input type="number" id="ev_eff" value="160" oninput="calcEV()"></div>
+            <div class="results-box" style="text-align:center; border-color: var(--accent-ev);">
+                <div style="font-size:3rem; font-weight:bold; color:var(--accent-ev);" id="ev_range">375 km</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="instrument-footer">
+    <div class="developer-credit">Developed By Prof. Tarang Joshi</div>
+    <div class="disclaimer">
+        <strong>Disclaimer:</strong> Educational tool only. Calculations may vary based on environmental factors and component tolerances. Consult official datasheets for critical engineering designs.
+    </div>
+</footer>
+
+<script>
+    function switchTab(t){document.querySelectorAll('.tool-section').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));document.getElementById('tool-'+t).classList.add('active');['vd','bat','tmr','led','div','therm','res','inv','bill','ev'].indexOf(t)>=0&&document.querySelectorAll('.nav-btn')[['vd','bat','tmr','led','div','therm','res','inv','bill','ev'].indexOf(t)].classList.add('active')}
+    
+    // Logic Blocks
+    const stdSizes=[0.5,0.75,1,1.5,2.5,4,6,10,16,25,35,50];
+    function calcVD(){
+        const v=parseFloat(document.getElementById('vd_voltage').value),i=parseFloat(document.getElementById('vd_current').value),l=parseFloat(document.getElementById('vd_distance').value),a=parseFloat(document.getElementById('vd_csa').value);
+        if(!v||!i||!l||!a)return;
+        const d=(2*l*i*0.01724)/a,p=(d/v)*100;
+        document.getElementById('vd_res_drop').textContent=d.toFixed(2)+" V";document.getElementById('vd_res_load').textContent=(v-d).toFixed(2)+" V";document.getElementById('vd_res_pct').textContent=p.toFixed(2)+"%";
+        document.getElementById('vd_badge').textContent=p<=3?"OK":"HIGH DROP";document.getElementById('vd_badge').className=p<=3?"badge pass":"badge fail";
+        document.getElementById('vd_rec_size').textContent=(stdSizes.find(s=>s>=(2*l*i*0.01724)/(v*0.03))||">50")+" mm²";
+    }
+    const batP={"18650":3.7,"lifepo4":3.2};
+    function updateBatPresets(){const v=batP[document.getElementById('bat_type').value];if(v){document.getElementById('bat_cellV').value=v;calcBat();}}
+    function calcBat(){
+        const cv=parseFloat(document.getElementById('bat_cellV').value),tv=parseFloat(document.getElementById('bat_targetV').value),th=parseFloat(document.getElementById('bat_targetAh').value);
+        if(!cv||!tv||!th)return;
+        const s=Math.round(tv/cv);
+        document.getElementById('bat_config').textContent=s+"S Pack";document.getElementById('bat_res_wh').textContent=(tv*th).toFixed(1)+" Wh";document.getElementById('bat_res_bms').textContent=s+"S";
+    }
+    function calcTimer(){
+        const f=parseFloat(document.getElementById('tmr_freq').value);if(!f)return;
+        let bP=0,bO=0;
+        [1,8,64,256,1024].some(p=>{let v=(16e6/(p*f))-1;if(v<65536&&v>0){bP=p;bO=Math.round(v);return true}});
+        document.getElementById('tmr_code').textContent=bP?`OCR1A=${bO}; // Pre:${bP}\nTCCR1B|=(1<<WGM12);\nTCCR1B|=${bP==1?"(1<<CS10)":bP==8?"(1<<CS11)":bP==64?"(1<<CS11)|(1<<CS10)":bP==256?"(1<<CS12)":"(1<<CS12)|(1<<CS10)"};\nTIMSK1|=(1<<OCIE1A);`:"// Out of range";
+    }
+    function calcLED(){const vs=document.getElementById('led_vs').value,vf=document.getElementById('led_vf').value,i=document.getElementById('led_if').value,r=(vs-vf)/(i/1e3);document.getElementById('led_res').textContent=r>0?r.toFixed(1)+" Ω":"-";document.getElementById('led_pwr').textContent=r>0?(Math.pow(i/1e3,2)*r).toFixed(3)+" W":"-";}
+    function calcDiv(){document.getElementById('div_vout').textContent=(document.getElementById('div_vin').value*(document.getElementById('div_r2').value/(parseFloat(document.getElementById('div_r1').value)+parseFloat(document.getElementById('div_r2').value)))).toFixed(2)+" V";}
+    function calcTherm(){const r=((document.getElementById('th_tj').value-document.getElementById('th_ta').value)/document.getElementById('th_pd').value)-2;document.getElementById('th_rsa').textContent=r>0?r.toFixed(1)+" °C/W":"Too Hot";}
+    const cols=["black","brown","red","orange","yellow","green","blue","violet","grey","white","gold","silver"],hex={"black":"#000","brown":"#8B4513","red":"#dc2626","orange":"#ea580c","yellow":"#FFD700","green":"#16a34a","blue":"#2563eb","violet":"#7c3aed","grey":"#4b5563","white":"#fff","gold":"#FFD700","silver":"#C0C0C0"};
+    function calcRes(){
+        const b1=parseInt(document.getElementById('res_b1').value),b2=parseInt(document.getElementById('res_b2').value),m=parseFloat(document.getElementById('res_b3').value),t=document.getElementById('res_b4').value;
+        document.getElementById('band1-vis').style.background=hex[Object.keys(hex)[b1]]||hex.brown;
+        document.getElementById('band2-vis').style.background=hex[Object.keys(hex)[b2]]||hex.black;
+        document.getElementById('band3-vis').style.background=m>=100?hex.red:hex.black; 
+        let v=((b1*10)+b2)*m; document.getElementById('res_val').textContent=v>=1e6?(v/1e6).toFixed(1)+" MΩ":v>=1e3?(v/1e3)+" kΩ":v+" Ω";
+        document.getElementById('res_tol').textContent="±"+t+"%";
+    }
+    function calcInv(){const w=document.getElementById('inv_load').value,h=document.getElementById('inv_hours').value,v=document.getElementById('inv_sysV').value;document.getElementById('inv_res_va').textContent=Math.ceil(w/0.8)+" VA";document.getElementById('inv_res_ah').textContent=Math.ceil((w*h)/(0.85*v))+" Ah";}
+    function calcBill(){document.getElementById('bill_month').textContent=((document.getElementById('bill_watts').value*document.getElementById('bill_hours').value/1e3)*document.getElementById('bill_rate').value*30).toFixed(2);}
+    function calcEV(){document.getElementById('ev_range').textContent=Math.round((document.getElementById('ev_cap').value*1e3)/document.getElementById('ev_eff').value)+" km";}
+
+    calcVD();calcBat();calcTimer();calcRes(); // Init
+</script>
+</body>
+</html>
